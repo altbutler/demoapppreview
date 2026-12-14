@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barkode — Bulldog's Exchange Interactive Mobile Prototype</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            nuBlue: '#0033A0',
+            nuDark: '#00226B',
+            nuGold: '#FDB913',
+            nuGoldDark: '#D99B00',
+            appBg: '#F4F6FA',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #e2e8f0;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Smooth hidden-style scrollbars inside phone viewport */
+    .phone-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .phone-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    /* Animated Barcode / QR Scan Laser */
+    @keyframes scanLaser {
+      0%, 100% {
+        top: 16%;
+        opacity: 0.85;
+      }
+      50% {
+        top: 82%;
+        opacity: 1;
+      }
+    }
+    .scan-line {
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.2); opacity: 0.7; }
+    }
+    .live-dot {
+      animation: softPulse 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start py-4 px-3 sm:px-6 text-slate-900 select-none">
+
+  <!-- TOP DEMO PRESENTATION CONTROL BAR -->
+  <header class="w-full max-w-2xl bg-white/95 backdrop-blur border border-slate-300 rounded-2xl p-3 mb-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-nuBlue flex items-center justify-center text-nuGold font-bold text-base shadow-sm">
+        <i class="fa-solid fa-barcode"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold text-sm tracking-tight text-nuBlue">BARKODE</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+            LIVE DEMO PROTOTYPE
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500">Bulldog's Exchange • National University Manila</p>
+      </div>
+    </div>
+
+    <!-- Role Switcher Pills -->
+    <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 w-full sm:w-auto justify-between sm:justify-start gap-1">
+      <button onclick="switchRole('auth')" id="btn-role-auth" class="role-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5">
+        <i class="fa-brands fa-microsoft"></i>
+        <span>NU Login</span>
+      </button>
+      <button onclick="switchRole('student')" id="btn-role-student" class="role-btn relative flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5">
+        <i class="fa-solid fa-user-graduate"></i>
+        <span>Student App</span>
+        <span id="demo-alert-pill" class="hidden w-2 h-2 rounded-full bg-red-500 live-dot"></span>
+      </button>
+      <button onclick="switchRole('staff')" id="btn-role-staff" class="role-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5">
+        <i class="fa-solid fa-user-shield"></i>
+        <span>Staff App</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CENTERED ANDROID SMARTPHONE VIEWPORT (402px x 820px) -->
+  <main class="relative w-full max-w-[402px] h-[820px] bg-slate-900 rounded-[46px] p-[11px] shadow-2xl border-[3px] border-slate-700 flex flex-col">
+    <!-- Hardware Side Buttons -->
+    <div class="hidden sm:block absolute -right-[6px] top-32 w-[4px] h-12 bg-slate-700 rounded-r"></div>
+    <div class="hidden sm:block absolute -right-[6px] top-48 w-[4px] h-20 bg-slate-700 rounded-r"></div>
+
+    <!-- Inner Android Screen -->
+    <div class="relative w-full h-full bg-appBg rounded-[35px] overflow-hidden flex flex-col">
+
+      <!-- Android Status Bar -->
+      <div class="h-8 bg-nuBlue text-white px-5 flex items-center justify-between text-[11px] font-mono shrink-0 z-30">
+        <span>9:41</span>
+        <div class="w-3.5 h-3.5 bg-slate-950 rounded-full border border-slate-700"></div>
+        <div class="flex items-center gap-1.5">
+          <i class="fa-solid fa-wifi text-[10px]"></i>
+          <i class="fa-solid fa-signal text-[10px]"></i>
+          <i class="fa-solid fa-battery-full text-xs"></i>
+        </div>
+      </div>
+
+      <!-- IN-PHONE TOAST NOTIFICATION -->
+      <div id="phone-toast" class="pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3 absolute top-11 left-3 right-3 z-50 bg-slate-900/95 text-white px-3.5 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-nuGold text-sm"></i>
+        <span id="toast-msg" class="font-medium leading-snug">Action completed</span>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: NU MICROSOFT 365 SSO LOGIN SCREEN                 -->
+      <!-- ========================================================= -->
+      <section id="view-auth" class="flex-1 flex flex-col justify-between bg-appBg overflow-y-auto phone-scroll">
+        <!-- NU Royal Blue Header Hero -->
+        <div class="bg-nuBlue text-white pt-6 pb-8 px-6 rounded-b-[30px] shadow-md relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/5"></div>
+          <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-nuGold/15"></div>
+
+          <div class="flex items-center justify-between mb-5">
+            <span class="text-[10px] tracking-wider uppercase bg-white/10 px-2.5 py-1 rounded-full text-nuGold font-bold">
+              NU Manila • Campus Store
+            </span>
+            <span class="text-[10px] text-blue-200 font-semibold">Bulldog's Exchange</span>
+          </div>
+
+          <div class="w-14 h-14 rounded-2xl bg-nuGold text-nuBlue flex items-center justify-center text-2xl font-bold shadow-md mb-3">
+            <i class="fa-solid fa-barcode"></i>
+          </div>
+          <h1 class="text-3xl font-extrabold tracking-tight">Barkode</h1>
+          <p class="text-xs text-blue-100 mt-1.5 leading-relaxed">
+            Real-Time Uniform &amp; Merchandise Inventory, Size Availability, and Pre-Order System
+          </p>
+        </div>
+
+        <!-- Clean SSO Gateway Card (No raw domain clutter) -->
+        <div class="px-5 py-5 flex-1 flex flex-col justify-center gap-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">University Authentication</span>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                Microsoft 365 SSO
+              </span>
+            </div>
+            <h2 class="text-base font-extrabold text-slate-900">Sign in with National University</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-4 leading-relaxed">
+              Log in using your official National University Microsoft account to automatically access your Student or Store Staff portal.
+            </p>
+
+            <!-- Primary Microsoft 365 Login Button -->
+            <button onclick="openMsRoleModal()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-xs py-3.5 px-4 rounded-xl flex items-center justify-center gap-2.5 shadow transition">
+              <svg class="w-4 h-4" viewBox="0 0 21 21">
+                <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+              </svg>
+              <span>Sign in with NU Microsoft 365</span>
+            </button>
+
+            <!-- Clean Direct Portal Options -->
+            <div class="mt-5 pt-4 border-t border-slate-100 space-y-2.5">
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Quick Role Access:</p>
+
+              <button onclick="loginAs('student')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-nuBlue hover:bg-blue-50/50 transition flex items-center justify-between group">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-blue-50 text-nuBlue flex items-center justify-center font-bold text-sm">
+                    <i class="fa-solid fa-user-graduate"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-slate-900 group-hover:text-nuBlue">Continue as NU Student</p>
+                    <p class="text-[11px] text-slate-500">Check sizes, pre-order via e-cash &amp; claim QR</p>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-slate-400 group-hover:text-nuBlue text-xs"></i>
+              </button>
+
+              <button onclick="loginAs('staff')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50/50 transition flex items-center justify-between group">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-sm">
+                    <i class="fa-solid fa-user-shield"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-slate-900 group-hover:text-amber-800">Continue as Bulldog's Exchange Staff</p>
+                    <p class="text-[11px] text-slate-500">Analytics dashboard, barcode scan &amp; QR release</p>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-slate-400 group-hover:text-amber-700 text-xs"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-6 pb-4 text-center">
+          <p class="text-[10px] text-slate-400 font-medium">
+            National University Manila • MF Jhocson St., Sampaloc
+          </p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: STUDENT (CONSUMER) APP                            -->
+      <!-- ========================================================= -->
+      <section id="view-student" class="hidden flex-1 flex flex-col overflow-hidden bg-appBg">
+        <!-- Student Header -->
+        <div class="bg-nuBlue text-white px-4 pt-2 pb-3 shrink-0 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-nuGold text-nuBlue flex items-center justify-center font-bold text-xs shadow-sm">
+                <i class="fa-solid fa-barcode"></i>
+              </div>
+              <div>
+                <h1 class="text-sm font-extrabold leading-none">Bulldog's Exchange</h1>
+                <p class="text-[10px] text-blue-200 mt-0.5 font-medium">Juan Miguel Santos • Student Portal</p>
+              </div>
+            </div>
+            <button onclick="switchRole('auth')" class="text-[11px] bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg font-semibold flex items-center gap-1 transition">
+              <i class="fa-solid fa-right-from-bracket text-[10px]"></i>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Student Tab Content -->
+        <div id="student-screen-content" class="flex-1 overflow-y-auto phone-scroll p-3.5 space-y-3.5">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Student Bottom Navigation Bar (Catalog, Schedule, My Orders, Alerts) -->
+        <nav class="h-16 bg-white border-t border-slate-200 px-2 flex items-center justify-around shrink-0 z-20">
+          <button onclick="setStudentTab('catalog')" id="stab-catalog" class="student-nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-nuBlue">
+            <i class="fa-solid fa-store text-base"></i>
+            <span class="text-[10px] font-bold mt-1">Catalog</span>
+          </button>
+          <button onclick="setStudentTab('schedule')" id="stab-schedule" class="student-nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-slate-400">
+            <i class="fa-solid fa-calendar-days text-base"></i>
+            <span class="text-[10px] font-semibold mt-1">Schedule</span>
+          </button>
+          <button onclick="setStudentTab('orders')" id="stab-orders" class="student-nav-btn relative flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-slate-400">
+            <span id="student-orders-badge" class="absolute top-0.5 right-3 w-4 h-4 rounded-full bg-nuGold text-nuBlue font-mono font-extrabold text-[9px] flex items-center justify-center">1</span>
+            <i class="fa-solid fa-qrcode text-base"></i>
+            <span class="text-[10px] font-semibold mt-1">My Orders</span>
+          </button>
+          <button onclick="setStudentTab('alerts')" id="stab-alerts" class="student-nav-btn relative flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-slate-400">
+            <span id="student-alerts-badge" class="absolute top-0.5 right-3 w-4 h-4 rounded-full bg-red-500 text-white font-mono font-bold text-[9px] flex items-center justify-center">2</span>
+            <i class="fa-solid fa-bell text-base"></i>
+            <span class="text-[10px] font-semibold mt-1">Alerts</span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: STAFF (ADMIN) APP                                 -->
+      <!-- ========================================================= -->
+      <section id="view-staff" class="hidden flex-1 flex flex-col overflow-hidden bg-appBg">
+        <!-- Staff Header -->
+        <div class="bg-slate-900 text-white px-4 pt-2 pb-3 shrink-0 border-b-2 border-nuGold">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-nuGold text-slate-900 flex items-center justify-center font-bold text-xs">
+                <i class="fa-solid fa-boxes-stacked"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h1 class="text-sm font-extrabold leading-none">Barkode Staff</h1>
+                  <span class="text-[9px] bg-nuGold text-slate-900 px-1.5 py-0.5 rounded font-extrabold">ADMIN</span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-0.5 font-medium">Maria Clara Reyes • Store Operations</p>
+              </div>
+            </div>
+            <button onclick="switchRole('auth')" class="text-[11px] bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg font-semibold flex items-center gap-1 transition">
+              <i class="fa-solid fa-right-from-bracket text-[10px]"></i>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Staff Tab Content -->
+        <div id="staff-screen-content" class="flex-1 overflow-y-auto phone-scroll p-3.5 space-y-3.5">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Staff Bottom Navigation Bar (Dashboard, Scanner, Stock, Orders) -->
+        <nav class="h-16 bg-white border-t border-slate-200 px-2 flex items-center justify-around shrink-0 z-20">
+          <button onclick="setStaffTab('dashboard')" id="atab-dashboard" class="staff-nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-nuBlue">
+            <i class="fa-solid fa-chart-simple text-base"></i>
+            <span class="text-[10px] font-bold mt-1">Dashboard</span>
+          </button>
+          <button onclick="setStaffTab('scanner')" id="atab-scanner" class="staff-nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-slate-400">
+            <i class="fa-solid fa-barcode text-base"></i>
+            <span class="text-[10px] font-semibold mt-1">Scanner</span>
+          </button>
+          <button onclick="setStaffTab('stock')" id="atab-stock" class="staff-nav-btn relative flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-slate-400">
+            <span id="staff-lowstock-badge" class="absolute top-0.5 right-3 w-4 h-4 rounded-full bg-red-600 text-white font-mono font-bold text-[9px] flex items-center justify-center">14</span>
+            <i class="fa-solid fa-shirt text-base"></i>
+            <span class="text-[10px] font-semibold mt-1">Stock</span>
+          </button>
+          <button onclick="setStaffTab('orders')" id="atab-orders" class="staff-nav-btn relative flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-slate-400">
+            <span id="staff-queue-badge" class="absolute top-0.5 right-3 w-4 h-4 rounded-full bg-nuBlue text-white font-mono font-bold text-[9px] flex items-center justify-center">2</span>
+            <i class="fa-solid fa-clipboard-check text-base"></i>
+            <span class="text-[10px] font-semibold mt-1">Orders</span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- IN-PHONE BOTTOM SHEET MODAL                               -->
+      <!-- ========================================================= -->
+      <div id="phone-modal-backdrop" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-[1px] z-40 flex flex-col justify-end">
+        <div id="phone-modal-sheet" class="bg-white rounded-t-[28px] max-h-[90%] flex flex-col overflow-hidden shadow-2xl border-t-2 border-nuGold">
+          <!-- Injected dynamically -->
+        </div>
+      </div>
+
+      <!-- Android Gesture Bar -->
+      <div class="h-4 bg-white flex items-center justify-center shrink-0">
+        <div class="w-28 h-1 bg-slate-300 rounded-full"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="mt-3 text-center text-[11px] text-slate-500 max-w-md">
+    Interactive Full-Color Demo • Test Student e-cash pre-orders, restock request voting, Staff analytics dashboard, barcode scanning, and Student ID QR verification.
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- INTERACTIVE APPLICATION STATE & LOGIC                     -->
+  <!-- ========================================================= -->
+  <script>
+    const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+
+    // Centralized live state matching the exact numbers from the dashboard reference
+    const state = {
+      currentRole: 'auth',
+      studentTab: 'catalog',
+      staffTab: 'dashboard',
+
+      // Search & Filters
+      studentSearch: '',
+      studentCategory: 'All',
+      stockFilter: 'All Items',
+      orderIdSearch: '',
+      orderFulfillmentFilter: 'All',
+
+      // Scanner State
+      scannerMode: 'add', // 'add' | 'deduct' | 'register'
+      scanSku: 'NU-UNI-001',
+      scanSize: 'XL',
+      scanQty: 12,
+
+      // Products (Sum of all units = 193; Low-stock sizes <= 3 = 14)
+      products: [
+        {
+          id: 'NU-LAN-004',
+          name: 'Official NU Gold & Blue ID Lanyard',
+          category: 'PE & Lanyards',
+          price: 120,
+          soldCount: 215,
+          icon: 'fa-id-badge',
+          iconBg: 'bg-amber-50 text-amber-700',
+          isOneSize: true,
+          stock: { XS: 0, S: 0, M: 35, L: 0, XL: 0, '2XL': 0, '3XL': 0 },
+          restockRequests: { M: 0 }
+        },
+        {
+          id: 'NU-UNI-001',
+          name: "Men's Traditional Polo Uniform",
+          category: 'Uniforms',
+          price: 650,
+          soldCount: 148,
+          icon: 'fa-shirt',
+          iconBg: 'bg-blue-50 text-nuBlue',
+          isOneSize: false,
+          stock: { XS: 5, S: 12, M: 15, L: 2, XL: 0, '2XL': 3, '3XL': 1 },
+          restockRequests: { XS: 0, S: 0, M: 2, L: 6, XL: 24, '2XL': 3, '3XL': 4 }
+        },
+        {
+          id: 'NU-UNI-002',
+          name: "Women's Traditional Blouse & Skirt",
+          category: 'Uniforms',
+          price: 720,
+          soldCount: 132,
+          icon: 'fa-user-tie',
+          iconBg: 'bg-indigo-50 text-indigo-700',
+          isOneSize: false,
+          stock: { XS: 6, S: 2, M: 10, L: 8, XL: 0, '2XL': 2, '3XL': 1 },
+          restockRequests: { XS: 1, S: 9, M: 1, L: 3, XL: 19, '2XL': 2, '3XL': 3 }
+        },
+        {
+          id: 'NU-PE-003',
+          name: 'NU Bulldogs PE Shirt & Jogging Pants',
+          category: 'PE & Lanyards',
+          price: 580,
+          soldCount: 119,
+          icon: 'fa-person-running',
+          iconBg: 'bg-sky-50 text-sky-700',
+          isOneSize: false,
+          stock: { XS: 8, S: 12, M: 0, L: 10, XL: 6, '2XL': 0, '3XL': 2 },
+          restockRequests: { XS: 0, S: 1, M: 31, L: 2, XL: 4, '2XL': 11, '3XL': 2 }
+        },
+        {
+          id: 'NU-MER-005',
+          name: 'NU Bulldogs Championship Hoodie',
+          category: 'Merch',
+          price: 1150,
+          soldCount: 84,
+          icon: 'fa-vest',
+          iconBg: 'bg-slate-100 text-slate-800',
+          isOneSize: false,
+          stock: { XS: 4, S: 5, M: 0, L: 2, XL: 5, '2XL': 1, '3XL': 0 },
+          restockRequests: { XS: 1, S: 4, M: 14, L: 7, XL: 3, '2XL': 5, '3XL': 6 }
+        }
+      ],
+
+      // Pre-Orders (All paid via E-Cash / Online Payment)
+      orders: [
+        {
+          orderId: 'BRK-8942',
+          studentName: 'Juan Miguel Santos',
+          studentId: '2024-104829',
+          productId: 'NU-UNI-001',
+          productName: "Men's Traditional Polo Uniform",
+          size: 'M',
+          qty: 1,
+          total: 650,
+          paymentMethod: 'GCash',
+          fulfillment: 'Pickup',
+          scheduleSlot: 'Dec 16, 2026 • 1:00 PM - 3:00 PM',
+          address: "Bulldog's Exchange Counter (Main Bldg)",
+          status: 'Ready for Pickup',
+          hoursLeft: 46
+        },
+        {
+          orderId: 'BRK-8939',
+          studentName: 'Alyssa Mae Mendoza',
+          studentId: '2023-102914',
+          productId: 'NU-PE-003',
+          productName: 'NU Bulldogs PE Shirt & Jogging Pants',
+          size: 'L',
+          qty: 1,
+          total: 580,
+          paymentMethod: 'Maya',
+          fulfillment: 'Delivery',
+          scheduleSlot: 'Dec 16, 2026 • Campus Drop-off',
+          address: 'NU Annex Bldg • Room 402 (c/o Guard)',
+          status: 'Pending Release',
+          hoursLeft: 39
+        }
+      ],
+
+      // Release Schedule Board
+      releaseSchedule: [
+        {
+          id: 'REL-1',
+          month: 'DEC',
+          day: '18',
+          title: 'Traditional Polo & Blouse Batch #4',
+          detail: 'Restock arrival for Sizes L, XL, and 2XL',
+          badge: 'Confirmed Batch'
+        },
+        {
+          id: 'REL-2',
+          month: 'DEC',
+          day: '21',
+          title: 'UAAP Limited Bulldogs Tee Drop',
+          detail: 'Full size run available (XS – 3XL)',
+          badge: 'Merch Drop'
+        },
+        {
+          id: 'REL-3',
+          month: 'JAN',
+          day: '05',
+          title: '2nd Term Freshman Uniform Allocation',
+          detail: 'All traditional & PE uniform sets',
+          badge: 'Scheduled'
+        }
+      ],
+
+      // Student Alerts Feed
+      studentAlerts: [
+        {
+          id: 'ALT-1',
+          title: 'Order #BRK-8942 Paid & Confirmed',
+          body: 'GCash payment verified (₱650). Present your Claim QR Pass within 48 hours at Bulldog’s Exchange.',
+          time: '10 mins ago',
+          type: 'order',
+          unread: true
+        },
+        {
+          id: 'ALT-2',
+          title: 'Restock Request Active (Men’s Polo XL)',
+          body: '24 students have voted for Size XL. You will receive an automatic alert once scanned in.',
+          time: '2 hours ago',
+          type: 'restock',
+          unread: true
+        }
+      ],
+
+      todaySales: 14850,
+      hasUnreadBackInStock: false
+    };
+
+    // ---------------------------------------------------------
+    // UTILITY FUNCTIONS
+    // ---------------------------------------------------------
+    function getProductStock(product) {
+      if (product.isOneSize) return product.stock['M'];
+      return SIZES.reduce((sum, sz) => sum + (product.stock[sz] || 0), 0);
+    }
+
+    function getTotalStockUnits() {
+      return state.products.reduce((sum, p) => sum + getProductStock(p), 0);
+    }
+
+    function getLowStockSizesCount() {
+      let count = 0;
+      state.products.forEach(p => {
+        if (!p.isOneSize) {
+          SIZES.forEach(sz => {
+            if (p.stock[sz] <= 3) count++;
+          });
+        }
+      });
+      return count;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = 'fa-circle-check text-nuGold') {
+      const el = document.getElementById('phone-toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').className = `fa-solid ${icon} text-sm`;
+      el.classList.remove('opacity-0', '-translate-y-3');
+      el.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-3');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2900);
+    }
+
+    function openModal(html) {
+      document.getElementById('phone-modal-sheet').innerHTML = html;
+      document.getElementById('phone-modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('phone-modal-backdrop').classList.add('hidden');
+    }
+
+    function updateBadges() {
+      const activeOrders = state.orders.filter(o => o.status !== 'Released').length;
+      const sOrders = document.getElementById('student-orders-badge');
+      const aOrders = document.getElementById('staff-queue-badge');
+      if (sOrders) sOrders.textContent = activeOrders;
+      if (aOrders) aOrders.textContent = activeOrders;
+
+      const sAlerts = document.getElementById('student-alerts-badge');
+      if (sAlerts) sAlerts.textContent = state.studentAlerts.length;
+
+      const lowBadge = document.getElementById('staff-lowstock-badge');
+      if (lowBadge) lowBadge.textContent = getLowStockSizesCount();
+
+      const demoPill = document.getElementById('demo-alert-pill');
+      if (demoPill) {
+        demoPill.classList.toggle('hidden', !state.hasUnreadBackInStock);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // ROLE SWITCHING & NU MICROSOFT 365 SSO
+    // ---------------------------------------------------------
+    function switchRole(role) {
+      state.currentRole = role;
+      closeModal();
+
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.classList.remove('bg-nuBlue', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-600', 'hover:text-slate-900');
+      });
+      const active = document.getElementById(`btn-role-${role}`);
+      if (active) {
+        active.classList.add('bg-nuBlue', 'text-white', 'shadow-sm');
+        active.classList.remove('text-slate-600', 'hover:text-slate-900');
+      }
+
+      document.getElementById('view-auth').classList.toggle('hidden', role !== 'auth');
+      document.getElementById('view-student').classList.toggle('hidden', role !== 'student');
+      document.getElementById('view-staff').classList.toggle('hidden', role !== 'staff');
+
+      if (role === 'student') {
+        state.hasUnreadBackInStock = false;
+        renderStudentApp();
+      }
+      if (role === 'staff') {
+        renderStaffApp();
+      }
+      updateBadges();
+    }
+
+    function openMsRoleModal() {
+      openModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 21 21">
+                <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+              </svg>
+              <span class="font-bold text-xs text-slate-800">NU Microsoft 365 Single Sign-On</span>
+            </div>
+            <button onclick="closeModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">
+            Choose an authenticated National University account to enter its assigned portal:
+          </p>
+          <div class="space-y-2.5">
+            <button onclick="loginAs('student')" class="w-full p-3.5 rounded-xl border-2 border-blue-100 bg-blue-50/40 hover:border-nuBlue flex items-center justify-between text-left transition">
+              <div>
+                <p class="text-xs font-extrabold text-slate-900">Juan Miguel Santos</p>
+                <p class="text-[11px] text-nuBlue font-semibold mt-0.5">NU Manila Student Account</p>
+              </div>
+              <span class="text-[11px] font-bold bg-nuBlue text-white px-2.5 py-1 rounded-lg">Student →</span>
+            </button>
+            <button onclick="loginAs('staff')" class="w-full p-3.5 rounded-xl border-2 border-amber-100 bg-amber-50/40 hover:border-amber-500 flex items-center justify-between text-left transition">
+              <div>
+                <p class="text-xs font-extrabold text-slate-900">Maria Clara Reyes</p>
+                <p class="text-[11px] text-amber-800 font-semibold mt-0.5">Bulldog's Exchange Staff Account</p>
+              </div>
+              <span class="text-[11px] font-bold bg-nuGold text-nuBlue px-2.5 py-1 rounded-lg">Staff →</span>
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function loginAs(role) {
+      closeModal();
+      switchRole(role);
+      if (role === 'student') {
+        showToast('Signed in via NU Microsoft 365 (Student Portal)', 'fa-user-graduate text-nuGold');
+      } else {
+        showToast('Signed in via NU Microsoft 365 (Staff Portal)', 'fa-user-shield text-nuGold');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // STUDENT (CONSUMER) APP VIEWS
+    // ---------------------------------------------------------
+    function setStudentTab(tab) {
+      state.studentTab = tab;
+      document.querySelectorAll('.student-nav-btn').forEach(btn => {
+        btn.classList.remove('text-nuBlue', 'bg-blue-50');
+        btn.classList.add('text-slate-400');
+      });
+      const active = document.getElementById(`stab-${tab}`);
+      if (active) {
+        active.classList.add('text-nuBlue', 'bg-blue-50');
+        active.classList.remove('text-slate-400');
+      }
+      renderStudentApp();
+    }
+
+    function renderStudentApp() {
+      const container = document.getElementById('student-screen-content');
+      if (state.studentTab === 'catalog') renderStudentCatalog(container);
+      else if (state.studentTab === 'schedule') renderStudentSchedule(container);
+      else if (state.studentTab === 'orders') renderStudentOrders(container);
+      else if (state.studentTab === 'alerts') renderStudentAlerts(container);
+      updateBadges();
+    }
+
+    // 1. Student Catalog Tab
+    function renderStudentCatalog(container) {
+      const categories = ['All', 'Uniforms', 'PE & Lanyards', 'Merch'];
+      const filtered = state.products.filter(p => {
+        const matchCat = state.studentCategory === 'All' || p.category === state.studentCategory;
+        const matchText = p.name.toLowerCase().includes(state.studentSearch.toLowerCase());
+        return matchCat && matchText;
+      });
+
+      container.innerHTML = `
+        <!-- Hero Banner -->
+        <div class="bg-gradient-to-r from-nuBlue to-nuDark text-white rounded-2xl p-3.5 flex items-center justify-between shadow-sm">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-nuGold font-extrabold">Live Inventory Sync</span>
+            <h2 class="text-sm font-extrabold mt-0.5">Check Sizes Before Lining Up</h2>
+            <p class="text-[11px] text-blue-100 mt-0.5">Pre-order online with Student ID &amp; E-Cash</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-nuGold text-lg shrink-0">
+            <i class="fa-solid fa-bag-shopping"></i>
+          </div>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input
+            type="text"
+            value="${state.studentSearch}"
+            oninput="state.studentSearch = this.value; renderStudentApp();"
+            placeholder="Search polo, blouse, PE set, lanyard, hoodie..."
+            class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-nuBlue shadow-sm"
+          />
+        </div>
+
+        <!-- Category Chips -->
+        <div class="flex gap-1.5 overflow-x-auto pb-0.5 phone-scroll">
+          ${categories.map(cat => `
+            <button
+              onclick="state.studentCategory = '${cat}'; renderStudentApp();"
+              class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition border ${
+                state.studentCategory === cat
+                  ? 'bg-nuBlue text-white border-nuBlue shadow-sm'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }"
+            >
+              ${cat}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Product Cards -->
+        <div class="space-y-2.5 pb-2">
+          ${filtered.map(prod => {
+            const total = getProductStock(prod);
+            const hasLow = !prod.isOneSize && SIZES.some(sz => prod.stock[sz] > 0 && prod.stock[sz] <= 3);
+            const statusBadge = total === 0
+              ? '<span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Out of Stock</span>'
+              : hasLow
+              ? '<span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Low Sizes</span>'
+              : '<span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">In Stock</span>';
+
+            const sizePills = prod.isOneSize
+              ? `<span class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">Standard Fit: ${total} left</span>`
+              : SIZES.map(sz => {
+                  const cnt = prod.stock[sz];
+                  if (cnt === 0) {
+                    return `<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 font-bold">${sz}:OUT</span>`;
+                  }
+                  if (cnt <= 3) {
+                    return `<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-bold">${sz}:${cnt}</span>`;
+                  }
+                  return `<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${sz}:${cnt}</span>`;
+                }).join('');
+
+            return `
+              <div onclick="openItemDetailModal('${prod.id}', '${prod.isOneSize ? 'M' : 'M'}')" class="bg-white border border-slate-200 hover:border-nuBlue rounded-2xl p-3 flex gap-3 items-start shadow-sm cursor-pointer active:scale-[0.99] transition">
+                <div class="w-13 h-13 w-12 h-12 rounded-xl ${prod.iconBg} flex items-center justify-center text-lg shrink-0 border border-slate-100">
+                  <i class="fa-solid ${prod.icon}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="text-xs font-extrabold text-slate-900 leading-snug">${prod.name}</h3>
+                    ${statusBadge}
+                  </div>
+                  <p class="font-mono text-xs font-extrabold text-nuBlue mt-1">₱${prod.price.toLocaleString()}</p>
+                  <div class="flex flex-wrap gap-1 mt-2">
+                    ${sizePills}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // Item Detail Drawer (Size Selection, Pre-Order vs. + Request Restock)
+    function openItemDetailModal(productId, selectedSize) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+
+      const activeSize = prod.isOneSize ? 'M' : (selectedSize || 'M');
+      const avail = prod.stock[activeSize] || 0;
+      const reqVotes = prod.restockRequests[activeSize] || 0;
+
+      const sizeSelector = prod.isOneSize
+        ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+             <span class="text-xs font-bold text-slate-700">Universal One-Size Item</span>
+             <span class="font-mono text-xs font-extrabold text-emerald-700">${avail} available</span>
+           </div>`
+        : `<div>
+             <div class="flex items-center justify-between mb-2">
+               <span class="text-xs font-bold text-slate-800">Select Size (XS – 3XL)</span>
+               <span class="font-mono text-[11px] font-bold ${avail > 0 ? 'text-emerald-700' : 'text-red-600'}">
+                 ${avail > 0 ? `${avail} in stock` : 'Sold Out (0 left)'}
+               </span>
+             </div>
+             <div class="grid grid-cols-4 gap-2">
+               ${SIZES.map(sz => {
+                 const cnt = prod.stock[sz];
+                 const isSelected = sz === activeSize;
+                 const cls = isSelected
+                   ? 'bg-nuBlue text-white border-nuBlue ring-2 ring-nuGold'
+                   : cnt === 0
+                   ? 'bg-red-50 text-red-700 border-red-200'
+                   : 'bg-white text-slate-800 border-slate-200 hover:border-nuBlue';
+                 return `
+                   <button onclick="openItemDetailModal('${prod.id}', '${sz}')" class="p-2 rounded-xl border text-center transition ${cls}">
+                     <div class="font-mono text-xs font-extrabold">${sz}</div>
+                     <div class="font-mono text-[9px] mt-0.5 ${isSelected ? 'text-nuGold' : cnt === 0 ? 'text-red-500 font-bold' : 'text-slate-500'}">
+                       ${cnt === 0 ? 'OUT' : `${cnt} left`}
+                     </div>
+                   </button>
+                 `;
+               }).join('')}
+             </div>
+           </div>`;
+
+      const ctaBlock = avail > 0
+        ? `
+          <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-nuBlue">Ready for Pre-Order</p>
+              <p class="text-[11px] text-slate-600">Requires Student ID &amp; E-Cash payment</p>
+            </div>
+            <span class="font-mono text-xs font-extrabold text-nuBlue bg-white px-2.5 py-1 rounded-lg border border-blue-200">
+              ${prod.isOneSize ? 'STD' : activeSize}
+            </span>
+          </div>
+          <button onclick="openPreOrderCheckout('${prod.id}', '${activeSize}', 'Pickup', 'GCash')" class="w-full py-3.5 rounded-xl bg-nuBlue hover:bg-nuDark text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-bag-shopping text-nuGold"></i>
+            <span>Reserve Size ${prod.isOneSize ? 'STD' : activeSize} — ₱${prod.price}</span>
+          </button>
+        `
+        : `
+          <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-900">Size ${activeSize} is Out of Stock</span>
+              <span class="font-mono text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
+                ${reqVotes} student votes
+              </span>
+            </div>
+            <p class="text-[11px] text-amber-800 leading-relaxed">
+              Cast a restock request vote so Bulldog's Exchange prioritizes Size ${activeSize} in the next batch and sends you a push alert.
+            </p>
+          </div>
+          <button onclick="voteRestock('${prod.id}', '${activeSize}')" class="w-full py-3.5 rounded-xl bg-nuGold hover:bg-nuGoldDark text-nuBlue font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-bullhorn"></i>
+            <span>+ Request Restock (${reqVotes} requests)</span>
+          </button>
+        `;
+
+      openModal(`
+        <div class="p-4 space-y-4 overflow-y-auto phone-scroll">
+          <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl ${prod.iconBg} flex items-center justify-center text-xl border border-slate-100">
+                <i class="fa-solid ${prod.icon}"></i>
+              </div>
+              <div>
+                <span class="font-mono text-[10px] text-slate-400">${prod.id} • ${prod.category}</span>
+                <h3 class="text-sm font-extrabold text-slate-900 leading-tight">${prod.name}</h3>
+                <p class="font-mono text-sm font-extrabold text-nuBlue mt-0.5">₱${prod.price.toLocaleString()}</p>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs shrink-0">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          ${sizeSelector}
+          ${ctaBlock}
+        </div>
+      `);
+    }
+
+    function voteRestock(productId, size) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+      prod.restockRequests[size] = (prod.restockRequests[size] || 0) + 1;
+
+      state.studentAlerts.unshift({
+        id: 'ALT-' + Date.now(),
+        title: `Restock Vote Logged (${prod.name.split(' ').slice(0, 2).join(' ')} ${size})`,
+        body: `Your vote (#${prod.restockRequests[size]}) was sent to Bulldog's Exchange staff. We'll notify you when restocked.`,
+        time: 'Just now',
+        type: 'restock',
+        unread: true
+      });
+
+      updateBadges();
+      showToast(`Restock vote added for Size ${size} (${prod.restockRequests[size]} total)!`, 'fa-bullhorn text-nuGold');
+      openItemDetailModal(productId, size);
+    }
+
+    // Pre-Order Checkout Modal (Mandatory Student ID + Mandatory E-Cash/Online Payment + Pickup/Delivery)
+    function openPreOrderCheckout(productId, size, fulfillment = 'Pickup', paymentMethod = 'GCash') {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+
+      openModal(`
+        <div class="p-4 space-y-3.5 overflow-y-auto phone-scroll">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <div>
+              <span class="text-[10px] font-extrabold text-nuBlue uppercase tracking-wider">Pre-Order Checkout</span>
+              <h3 class="text-sm font-extrabold text-slate-900">Student ID &amp; E-Cash Payment</h3>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Item Summary -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-slate-900">${prod.name}</p>
+              <p class="font-mono text-[11px] text-slate-500 mt-0.5">Size: <b>${prod.isOneSize ? 'STD' : size}</b> • Qty: 1</p>
+            </div>
+            <span class="font-mono text-sm font-extrabold text-nuBlue">₱${prod.price}</span>
+          </div>
+
+          <!-- 1. Mandatory NU Student ID -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-800 mb-1">
+              NU Student ID Number <span class="text-red-600">*</span>
+            </label>
+            <div class="relative">
+              <i class="fa-solid fa-id-card absolute left-3 top-1/2 -translate-y-1/2 text-nuBlue text-xs"></i>
+              <input
+                id="co-student-id"
+                type="text"
+                value="2024-104829"
+                placeholder="YYYY-XXXXXX"
+                class="w-full pl-9 pr-3 py-2 bg-white border-2 border-slate-200 focus:border-nuBlue rounded-xl font-mono text-xs font-bold text-slate-900 focus:outline-none"
+              />
+            </div>
+            <p id="co-id-error" class="text-[10px] text-slate-500 mt-1">
+              Required for order verification and Claim QR release.
+            </p>
+          </div>
+
+          <!-- 2. Mandatory E-Cash / Online Payment Selector -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-bold text-slate-800">
+                E-Cash / Online Payment <span class="text-red-600">*</span>
+              </label>
+              <span class="text-[9px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">Required for Pre-Orders</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${['GCash', 'Maya', 'Online Bank'].map(method => `
+                <button
+                  type="button"
+                  onclick="openPreOrderCheckout('${prod.id}', '${size}', '${fulfillment}', '${method}')"
+                  class="py-2 px-2 rounded-xl border text-center transition ${
+                    paymentMethod === method
+                      ? 'bg-nuBlue text-white border-nuBlue font-bold shadow-sm'
+                      : 'bg-white text-slate-700 border-slate-200 font-semibold hover:bg-slate-50'
+                  }"
+                >
+                  <div class="text-[11px]">${method}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 3. Fulfillment Method (Pickup vs Delivery) -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-800 mb-1">Fulfillment Method</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onclick="openPreOrderCheckout('${prod.id}', '${size}', 'Pickup', '${paymentMethod}')"
+                class="p-2.5 rounded-xl border text-left transition ${
+                  fulfillment === 'Pickup'
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200'
+                }"
+              >
+                <div class="flex items-center justify-between">
+                  <i class="fa-solid fa-store text-xs ${fulfillment === 'Pickup' ? 'text-nuGold' : 'text-nuBlue'}"></i>
+                  <span class="font-mono text-[9px] font-bold">48h Hold</span>
+                </div>
+                <p class="text-xs font-bold mt-1">Store Pickup</p>
+              </button>
+
+              <button
+                type="button"
+                onclick="openPreOrderCheckout('${prod.id}', '${size}', 'Delivery', '${paymentMethod}')"
+                class="p-2.5 rounded-xl border text-left transition ${
+                  fulfillment === 'Delivery'
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200'
+                }"
+              >
+                <div class="flex items-center justify-between">
+                  <i class="fa-solid fa-truck-fast text-xs ${fulfillment === 'Delivery' ? 'text-nuGold' : 'text-nuBlue'}"></i>
+                  <span class="font-mono text-[9px] font-bold">Campus/Local</span>
+                </div>
+                <p class="text-xs font-bold mt-1">Delivery</p>
+              </button>
+            </div>
+          </div>
+
+          ${
+            fulfillment === 'Pickup'
+              ? `<div>
+                   <label class="block text-[11px] font-bold text-slate-800 mb-1">Preferred Pickup Slot</label>
+                   <select id="co-slot" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800">
+                     <option value="Dec 16, 2026 • 10:00 AM - 12:00 PM">Dec 16, 2026 • 10:00 AM - 12:00 PM</option>
+                     <option value="Dec 16, 2026 • 1:00 PM - 3:00 PM">Dec 16, 2026 • 1:00 PM - 3:00 PM</option>
+                     <option value="Dec 17, 2026 • 9:00 AM - 11:00 AM">Dec 17, 2026 • 9:00 AM - 11:00 AM</option>
+                   </select>
+                 </div>`
+              : `<div>
+                   <label class="block text-[11px] font-bold text-slate-800 mb-1">Campus Room or Delivery Address</label>
+                   <input id="co-address" type="text" value="NU Manila Main Bldg • Room 305 (1:30 PM)" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800" />
+                 </div>`
+          }
+
+          <button onclick="submitPaidPreOrder('${prod.id}', '${size}', '${fulfillment}', '${paymentMethod}')" class="w-full py-3.5 rounded-xl bg-nuGold hover:bg-nuGoldDark text-nuBlue font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-shield-check"></i>
+            <span>Pay ₱${prod.price} via ${paymentMethod} &amp; Generate QR</span>
+          </button>
+        </div>
+      `);
+    }
+
+    function submitPaidPreOrder(productId, size, fulfillment, paymentMethod) {
+      const idInput = document.getElementById('co-student-id');
+      const sid = idInput ? idInput.value.trim() : '';
+      const errEl = document.getElementById('co-id-error');
+
+      if (!/^\d{4}-\d{5,7}$/.test(sid)) {
+        idInput.classList.add('border-red-500', 'bg-red-50');
+        errEl.textContent = 'Enter a valid NU Student ID format (e.g., 2024-104829).';
+        errEl.classList.add('text-red-600', 'font-bold');
+        return;
+      }
+
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod || prod.stock[size] <= 0) {
+        showToast('Size just went out of stock!', 'fa-triangle-exclamation text-red-400');
+        closeModal();
+        return;
+      }
+
+      // Deduct stock immediately
+      prod.stock[size] -= 1;
+
+      const slotVal = document.getElementById('co-slot')?.value || 'Dec 16, 2026 • Campus Delivery';
+      const addrVal = document.getElementById('co-address')?.value || "Bulldog's Exchange Counter";
+
+      const orderCode = 'BRK-' + Math.floor(1000 + Math.random() * 9000);
+      state.orders.unshift({
+        orderId: orderCode,
+        studentName: 'Juan Miguel Santos',
+        studentId: sid,
+        productId: prod.id,
+        productName: prod.name,
+        size: prod.isOneSize ? 'STD' : size,
+        qty: 1,
+        total: prod.price,
+        paymentMethod: paymentMethod,
+        fulfillment: fulfillment,
+        scheduleSlot: slotVal,
+        address: addrVal,
+        status: fulfillment === 'Pickup' ? 'Ready for Pickup' : 'Scheduled Delivery',
+        hoursLeft: 48
+      });
+
+      state.studentAlerts.unshift({
+        id: 'ALT-' + Date.now(),
+        title: `Order ${orderCode} Paid via ${paymentMethod}`,
+        body: `${prod.name} (${prod.isOneSize ? 'STD' : size}) reserved for Student ID ${sid}.`,
+        time: 'Just now',
+        type: 'order',
+        unread: true
+      });
+
+      closeModal();
+      setStudentTab('orders');
+      showToast(`Paid via ${paymentMethod}! Claim QR ${orderCode} ready.`, 'fa-qrcode text-nuGold');
+    }
+
+    // 2. Student Schedule Tab
+    function renderStudentSchedule(container) {
+      container.innerHTML = `
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+          <div class="flex items-center gap-2 text-amber-900 font-extrabold text-xs">
+            <i class="fa-solid fa-calendar-check text-amber-600"></i>
+            <span>Upcoming Uniform Batches &amp; Merch Drops</span>
+          </div>
+          <p class="text-[11px] text-amber-800 mt-1">
+            Official restock schedule posted by Bulldog's Exchange staff.
+          </p>
+        </div>
+
+        <div class="space-y-2.5 pb-2">
+          ${state.releaseSchedule.map(rel => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-sm">
+              <div class="w-14 h-14 rounded-xl bg-nuBlue text-white flex flex-col items-center justify-center shrink-0">
+                <span class="font-mono text-[9px] text-nuGold font-bold">${rel.month}</span>
+                <span class="font-mono text-base font-extrabold leading-none mt-0.5">${rel.day}</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-blue-50 text-nuBlue border border-blue-200">
+                  ${rel.badge}
+                </span>
+                <h3 class="text-xs font-extrabold text-slate-900 mt-1">${rel.title}</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">${rel.detail}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // 3. Student My Orders Tab
+    function renderStudentOrders(container) {
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">My Pre-Orders</h2>
+            <p class="text-[11px] text-slate-500">Paid orders &amp; Digital Claim QR Passes</p>
+          </div>
+          <span class="font-mono text-[10px] bg-blue-50 text-nuBlue border border-blue-200 font-bold px-2 py-1 rounded-lg">
+            48h Hold Policy
+          </span>
+        </div>
+
+        <div class="space-y-3 pb-2">
+          ${state.orders.map(ord => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono text-xs font-extrabold text-nuBlue">${ord.orderId}</span>
+                  <span class="font-mono text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-semibold">
+                    ID: ${ord.studentId}
+                  </span>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  ord.status === 'Released'
+                    ? 'bg-slate-100 text-slate-600'
+                    : 'bg-emerald-100 text-emerald-800'
+                }">
+                  ${ord.status}
+                </span>
+              </div>
+
+              <div>
+                <h3 class="text-xs font-extrabold text-slate-900">${ord.productName}</h3>
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-600">
+                  <span>Size: <b class="font-mono text-slate-900">${ord.size}</b></span>
+                  <span>•</span>
+                  <span>${ord.fulfillment}</span>
+                  <span>•</span>
+                  <span class="text-[10px] font-bold bg-blue-50 text-nuBlue px-1.5 py-0.5 rounded">
+                    Paid ₱${ord.total} (${ord.paymentMethod})
+                  </span>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-1.5">
+                  <i class="fa-regular fa-clock mr-1"></i>${ord.scheduleSlot}
+                </p>
+              </div>
+
+              ${
+                ord.status !== 'Released'
+                  ? `<div class="pt-1 flex items-center justify-between gap-2">
+                       <span class="font-mono text-[10px] text-amber-800 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
+                         <i class="fa-solid fa-hourglass-half mr-1"></i>${ord.hoursLeft}h left
+                       </span>
+                       <button onclick="openClaimQrPass('${ord.orderId}')" class="px-3 py-2 rounded-xl bg-nuBlue hover:bg-nuDark text-white font-bold text-[11px] flex items-center gap-1.5 shadow-sm transition">
+                         <i class="fa-solid fa-qrcode text-nuGold"></i>
+                         <span>View Claim QR Pass</span>
+                       </button>
+                     </div>`
+                  : `<div class="text-[10px] font-semibold text-emerald-700 pt-1">
+                       <i class="fa-solid fa-circle-check mr-1"></i>Verified &amp; Claimed at Bulldog's Exchange
+                     </div>`
+              }
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openClaimQrPass(orderId) {
+      const ord = state.orders.find(o => o.orderId === orderId);
+      if (!ord) return;
+
+      openModal(`
+        <div class="p-5 text-center space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase text-nuBlue bg-blue-50 px-2.5 py-1 rounded-lg">Digital Claim QR Pass</span>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="bg-nuBlue text-white rounded-2xl p-4 space-y-3 shadow-md">
+            <div>
+              <p class="text-[10px] text-nuGold uppercase tracking-widest font-bold">Bulldog's Exchange • NU Manila</p>
+              <h3 class="text-lg font-extrabold font-mono mt-0.5">${ord.orderId}</h3>
+            </div>
+
+            <div class="bg-white p-3.5 rounded-2xl inline-block mx-auto shadow-inner">
+              <svg class="w-36 h-36 text-slate-900" viewBox="0 0 100 100" fill="currentColor">
+                <rect x="6" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="5"/>
+                <rect x="13" y="13" width="12" height="12"/>
+                <rect x="68" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="5"/>
+                <rect x="75" y="13" width="12" height="12"/>
+                <rect x="6" y="68" width="26" height="26" fill="none" stroke="currentColor" stroke-width="5"/>
+                <rect x="13" y="75" width="12" height="12"/>
+                <rect x="40" y="8" width="6" height="6"/><rect x="52" y="8" width="6" height="12"/>
+                <rect x="40" y="22" width="12" height="6"/><rect x="8" y="40" width="12" height="6"/>
+                <rect x="26" y="40" width="6" height="14"/><rect x="40" y="38" width="20" height="20" fill="#0033A0"/>
+                <rect x="45" y="43" width="10" height="10" fill="#FDB913"/>
+                <rect x="68" y="40" width="12" height="6"/><rect x="86" y="40" width="8" height="14"/>
+                <rect x="40" y="66" width="6" height="12"/><rect x="52" y="72" width="14" height="6"/>
+                <rect x="72" y="68" width="10" height="10"/><rect x="86" y="82" width="8" height="12"/>
+                <rect x="40" y="86" width="22" height="8"/>
+              </svg>
+            </div>
+
+            <div class="bg-white/10 rounded-xl p-2.5 text-left text-xs space-y-1">
+              <div class="flex justify-between">
+                <span class="text-blue-200">Student ID:</span>
+                <span class="font-mono font-bold text-nuGold">${ord.studentId}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-blue-200">Item &amp; Size:</span>
+                <span class="font-bold">${ord.productName.split(' ')[0]} (${ord.size})</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-blue-200">Payment:</span>
+                <span class="font-mono font-bold text-emerald-300">PAID (${ord.paymentMethod})</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-500">
+            Present this QR Pass with your NU Student ID at the counter or upon delivery handoff.
+          </p>
+        </div>
+      `);
+    }
+
+    // 4. Student Alerts Tab
+    function renderStudentAlerts(container) {
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-slate-900">Notifications &amp; Restock Alerts</h2>
+          <span class="text-[10px] font-bold text-nuBlue bg-blue-50 px-2 py-0.5 rounded-full">Live Sync</span>
+        </div>
+        <div class="space-y-2.5 pb-2">
+          ${state.studentAlerts.map(al => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex gap-3 items-start shadow-sm">
+              <div class="w-8 h-8 rounded-full ${al.type === 'restock' ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-nuBlue'} flex items-center justify-center shrink-0 text-xs mt-0.5">
+                <i class="fa-solid ${al.type === 'restock' ? 'fa-bell' : 'fa-bag-shopping'}"></i>
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-extrabold text-slate-900">${al.title}</h3>
+                  <span class="font-mono text-[9px] text-slate-400 shrink-0">${al.time}</span>
+                </div>
+                <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">${al.body}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // STAFF (ADMIN) APP VIEWS
+    // ---------------------------------------------------------
+    function setStaffTab(tab) {
+      state.staffTab = tab;
+      document.querySelectorAll('.staff-nav-btn').forEach(btn => {
+        btn.classList.remove('text-nuBlue', 'bg-blue-50');
+        btn.classList.add('text-slate-400');
+      });
+      const active = document.getElementById(`atab-${tab}`);
+      if (active) {
+        active.classList.add('text-nuBlue', 'bg-blue-50');
+        active.classList.remove('text-slate-400');
+      }
+      renderStaffApp();
+    }
+
+    function renderStaffApp() {
+      const container = document.getElementById('staff-screen-content');
+      if (state.staffTab === 'dashboard') renderStaffDashboard(container);
+      else if (state.staffTab === 'scanner') renderStaffScanner(container);
+      else if (state.staffTab === 'stock') renderStaffStock(container);
+      else if (state.staffTab === 'orders') renderStaffOrders(container);
+      updateBadges();
+    }
+
+    // 1. Staff Dashboard Tab (Matching the exact requested KPI + 2-chart layout)
+    function renderStaffDashboard(container) {
+      const totalStock = getTotalStockUnits();
+      const lowSizes = getLowStockSizesCount();
+      const pendingOrders = state.orders.filter(o => o.status !== 'Released').length;
+
+      // Top-Selling Uniforms & Merch sorted descending
+      const topSellers = [...state.products].sort((a, b) => b.soldCount - a.soldCount).slice(0, 4);
+      const maxSold = topSellers.length ? topSellers[0].soldCount : 1;
+
+      // Most Requested Out-of-Stock Sizes sorted descending
+      const reqList = [];
+      state.products.forEach(p => {
+        if (!p.isOneSize) {
+          SIZES.forEach(sz => {
+            const votes = p.restockRequests[sz] || 0;
+            if (votes > 0) {
+              reqList.push({
+                shortName: p.name.split(' ').slice(0, 2).join(' '),
+                size: sz,
+                votes: votes
+              });
+            }
+          });
+        }
+      });
+      reqList.sort((a, b) => b.votes - a.votes);
+      const topReqs = reqList.slice(0, 4);
+      const maxVotes = topReqs.length ? topReqs[0].votes : 1;
+
+      container.innerHTML = `
+        <!-- 2x2 KPI GRID -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- KPI 1: Total Stock Units -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+            <span class="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">TOTAL STOCK UNITS</span>
+            <div class="flex items-end justify-between mt-1.5">
+              <span class="font-mono text-2xl font-extrabold text-nuBlue leading-none">${totalStock}</span>
+              <i class="fa-solid fa-boxes-stacked text-blue-200 text-lg"></i>
+            </div>
+          </div>
+
+          <!-- KPI 2: Low-Stock Sizes -->
+          <div onclick="setStaffTab('stock')" class="bg-white border border-slate-200 hover:border-red-300 rounded-2xl p-3.5 shadow-sm cursor-pointer transition">
+            <span class="font-mono text-[10px] font-bold tracking-wider text-red-600 uppercase">LOW-STOCK SIZES</span>
+            <div class="flex items-end justify-between mt-1.5">
+              <span class="font-mono text-2xl font-extrabold text-red-600 leading-none">${lowSizes}</span>
+              <i class="fa-solid fa-triangle-exclamation text-red-200 text-lg"></i>
+            </div>
+          </div>
+
+          <!-- KPI 3: Pending Orders -->
+          <div onclick="setStaffTab('orders')" class="bg-white border border-slate-200 hover:border-nuBlue rounded-2xl p-3.5 shadow-sm cursor-pointer transition">
+            <span class="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">PENDING ORDERS</span>
+            <div class="flex items-end justify-between mt-1.5">
+              <span class="font-mono text-2xl font-extrabold text-slate-900 leading-none">${pendingOrders}</span>
+              <i class="fa-solid fa-clock text-amber-400 text-lg"></i>
+            </div>
+          </div>
+
+          <!-- KPI 4: Today's Sales (NU Royal Blue Card) -->
+          <div class="bg-nuBlue text-white rounded-2xl p-3.5 shadow-sm">
+            <span class="font-mono text-[10px] font-bold tracking-wider text-nuGold uppercase">TODAY'S SALES</span>
+            <div class="flex items-end justify-between mt-1.5">
+              <span class="font-mono text-xl font-extrabold leading-none">₱${state.todaySales.toLocaleString()}</span>
+              <i class="fa-solid fa-peso-sign text-white/25 text-lg"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 1: TOP-SELLING UNIFORMS & MERCH -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900">Top-Selling Uniforms &amp; Merch</h3>
+            <span class="font-mono text-[9px] font-bold text-nuBlue bg-blue-50 px-2 py-0.5 rounded-md">This Term</span>
+          </div>
+          <div class="space-y-2.5">
+            ${topSellers.map(item => {
+              const pct = Math.round((item.soldCount / maxSold) * 100);
+              return `
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="font-semibold text-slate-700 truncate pr-2">${item.name}</span>
+                    <span class="font-mono font-bold text-nuBlue shrink-0">${item.soldCount} sold</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-nuBlue rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- CARD 2: MOST REQUESTED OUT-OF-STOCK SIZES -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900">Most Requested Out-of-Stock Sizes</h3>
+            <span class="font-mono text-[9px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">Student Votes</span>
+          </div>
+          <div class="space-y-2.5">
+            ${topReqs.map(req => {
+              const pct = Math.round((req.votes / maxVotes) * 100);
+              return `
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="font-semibold text-slate-700 truncate pr-2">
+                      ${req.shortName} <span class="font-mono font-bold text-red-600">(${req.size})</span>
+                    </span>
+                    <span class="font-mono font-bold text-amber-700 shrink-0">${req.votes} reqs</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-nuGold rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Daily Sales & Stock Report Action -->
+        <button onclick="openDailyReportModal()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+          <i class="fa-solid fa-file-chart-column text-nuGold"></i>
+          <span>View Daily Sales &amp; Stock Report</span>
+        </button>
+      `;
+    }
+
+    function openDailyReportModal() {
+      openModal(`
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <div>
+              <span class="text-[10px] font-extrabold text-nuBlue uppercase">Daily Audit Report</span>
+              <h3 class="text-sm font-extrabold text-slate-900">Sales &amp; Stock Movement Summary</h3>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 font-mono text-xs space-y-2">
+            <div class="flex justify-between"><span class="text-slate-500">Store Branch:</span><b>NU Manila</b></div>
+            <div class="flex justify-between"><span class="text-slate-500">Stock-In Scanned:</span><b class="text-emerald-700">+48 units</b></div>
+            <div class="flex justify-between"><span class="text-slate-500">Orders &amp; Walk-Ins:</span><b class="text-nuBlue">-29 units</b></div>
+            <div class="flex justify-between border-t border-slate-200 pt-2"><span class="text-slate-700 font-bold">Total Sales:</span><b class="text-sm text-nuBlue">₱${state.todaySales.toLocaleString()}</b></div>
+          </div>
+          <button onclick="closeModal(); showToast('Daily Sales & Stock Report exported!', 'fa-file-export text-nuGold');" class="w-full py-3 rounded-xl bg-nuBlue text-white font-bold text-xs flex items-center justify-center gap-2">
+            <i class="fa-solid fa-download text-nuGold"></i>
+            <span>Export Report Summary</span>
+          </button>
+        </div>
+      `);
+    }
+
+    // 2. Staff Scanner Tab (+ Add Stock, - Deduct Walk-In Sale, + Register New Item)
+    function renderStaffScanner(container) {
+      const selectedProd = state.products.find(p => p.id === state.scanSku) || state.products[1];
+      const curSizeQty = selectedProd.stock[state.scanSize] || 0;
+
+      container.innerHTML = `
+        <!-- Mode Switcher -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-200 p-1 rounded-xl">
+          <button onclick="state.scannerMode = 'add'; renderStaffApp();" class="py-2 rounded-lg text-[11px] font-bold transition ${state.scannerMode === 'add' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-700'}">
+            + Add Stock
+          </button>
+          <button onclick="state.scannerMode = 'deduct'; renderStaffApp();" class="py-2 rounded-lg text-[11px] font-bold transition ${state.scannerMode === 'deduct' ? 'bg-red-600 text-white shadow-sm' : 'text-slate-700'}">
+            - Deduct Sale
+          </button>
+          <button onclick="state.scannerMode = 'register'; renderStaffApp();" class="py-2 rounded-lg text-[11px] font-bold transition ${state.scannerMode === 'register' ? 'bg-nuBlue text-white shadow-sm' : 'text-slate-700'}">
+            + New Item
+          </button>
+        </div>
+
+        ${
+          state.scannerMode === 'register'
+            ? `
+              <!-- REGISTER NEW ITEM MINI-FORM -->
+              <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
+                <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+                  <div class="w-8 h-8 rounded-lg bg-blue-50 text-nuBlue flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-tag"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-xs font-extrabold text-slate-900">Register New Merchandise / Uniform</h3>
+                    <p class="text-[10px] text-slate-500">Assigns a barcode SKU and publishes to Student Catalog</p>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Barcode SKU Tag</label>
+                  <input id="reg-sku" type="text" value="NU-MER-006" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs font-bold text-nuBlue" />
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Product Name</label>
+                  <input id="reg-name" type="text" value="NU Bulldogs Varsity Bomber Jacket" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Category</label>
+                    <select id="reg-cat" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs">
+                      <option value="Merch">Merch</option>
+                      <option value="Uniforms">Uniforms</option>
+                      <option value="PE & Lanyards">PE &amp; Lanyards</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Price (₱)</label>
+                    <input id="reg-price" type="number" value="1450" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-mono text-xs font-bold" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Initial Stock per Size (S, M, L, XL)</label>
+                  <input id="reg-qty" type="number" value="10" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-mono text-xs" />
+                </div>
+
+                <button onclick="registerNewCatalogItem()" class="w-full py-3 rounded-xl bg-nuBlue hover:bg-nuDark text-white font-bold text-xs flex items-center justify-center gap-2 shadow">
+                  <i class="fa-solid fa-plus text-nuGold"></i>
+                  <span>Register Barcode &amp; Add to Catalog</span>
+                </button>
+              </div>
+            `
+            : `
+              <!-- CAMERA BARCODE VIEWFINDER -->
+              <div class="bg-slate-950 rounded-2xl p-3.5 text-white border-2 border-slate-800 shadow-inner">
+                <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-2">
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>BARCODE CAMERA READY</span>
+                  <span>EAN-13 / CODE-128</span>
+                </div>
+
+                <div class="relative h-24 border-2 border-dashed border-nuGold/80 rounded-xl flex flex-col items-center justify-center bg-slate-900/90">
+                  <div class="scan-line absolute left-3 right-3 h-[2px] bg-red-500 shadow-[0_0_8px_#ef4444]"></div>
+                  <i class="fa-solid fa-barcode text-3xl text-white"></i>
+                  <span class="font-mono text-[11px] font-bold text-nuGold mt-1">
+                    ${selectedProd.id}-${state.scanSize}
+                  </span>
+                </div>
+
+                <!-- Quick Preset Scan Buttons -->
+                <div class="mt-2.5">
+                  <p class="font-mono text-[9px] text-slate-400 uppercase mb-1">One-Tap Simulate Barcode Scan:</p>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="state.scanSku='NU-UNI-001'; state.scanSize='XL'; state.scanQty=12; renderStaffApp();" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left">
+                      <div class="font-mono text-[9px] text-nuGold font-bold">Men's Polo (XL)</div>
+                      <div class="text-[9px] text-slate-300">24 students waiting</div>
+                    </button>
+                    <button onclick="state.scanSku='NU-PE-003'; state.scanSize='M'; state.scanQty=10; renderStaffApp();" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left">
+                      <div class="font-mono text-[9px] text-nuGold font-bold">PE Set (M)</div>
+                      <div class="text-[9px] text-slate-300">31 students waiting</div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Scanned SKU Details & Size Selector -->
+              <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3 shadow-sm">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <span class="font-mono text-[10px] text-slate-400">${selectedProd.id}</span>
+                    <h3 class="text-xs font-extrabold text-slate-900">${selectedProd.name}</h3>
+                  </div>
+                  <span class="font-mono text-xs font-extrabold text-nuBlue">₱${selectedProd.price}</span>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1.5">
+                    <span class="font-bold text-slate-700">Size Variant:</span>
+                    <span class="font-mono font-bold text-nuBlue">Current: ${curSizeQty} pcs</span>
+                  </div>
+                  <div class="grid grid-cols-7 gap-1">
+                    ${SIZES.map(sz => `
+                      <button
+                        onclick="state.scanSize = '${sz}'; renderStaffApp();"
+                        class="py-1.5 rounded-lg font-mono text-[10px] font-bold border transition ${
+                          state.scanSize === sz
+                            ? 'bg-nuBlue text-white border-nuBlue'
+                            : 'bg-slate-50 text-slate-700 border-slate-200'
+                        }"
+                      >
+                        ${sz}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+                  <span class="text-xs font-bold text-slate-700">Quantity:</span>
+                  <div class="flex items-center gap-2">
+                    <button onclick="state.scanQty = Math.max(1, state.scanQty - 1); renderStaffApp();" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">-</button>
+                    <span class="font-mono text-sm font-extrabold w-8 text-center">${state.scanQty}</span>
+                    <button onclick="state.scanQty += 1; renderStaffApp();" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">+</button>
+                  </div>
+                </div>
+
+                <button onclick="processBarcodeAction()" class="w-full py-3 rounded-xl font-extrabold text-xs text-white shadow flex items-center justify-center gap-2 transition ${
+                  state.scannerMode === 'add' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
+                }">
+                  <i class="fa-solid fa-barcode"></i>
+                  <span>
+                    ${state.scannerMode === 'add'
+                      ? `Confirm Stock-In (+${state.scanQty} pcs of ${state.scanSize})`
+                      : `Confirm Walk-In Cash Sale (-${state.scanQty} pcs)`}
+                  </span>
+                </button>
+              </div>
+            `
+        }
+      `;
+    }
+
+    function processBarcodeAction() {
+      const prod = state.products.find(p => p.id === state.scanSku);
+      if (!prod) return;
+      const sz = state.scanSize;
+
+      if (state.scannerMode === 'add') {
+        const wasOut = prod.stock[sz] === 0;
+        const waitingStudents = prod.restockRequests[sz] || 0;
+        prod.stock[sz] += state.scanQty;
+
+        if (wasOut && waitingStudents > 0) {
+          state.studentAlerts.unshift({
+            id: 'ALT-' + Date.now(),
+            title: `Back in Stock: ${prod.name} (${sz})!`,
+            body: `Staff just scanned +${state.scanQty} units of Size ${sz}. Reserve now before it sells out!`,
+            time: 'Just now',
+            type: 'restock',
+            unread: true
+          });
+          state.hasUnreadBackInStock = true;
+          showToast(`+${state.scanQty} added! Push alert sent to ${waitingStudents} students.`, 'fa-bell text-nuGold');
+        } else {
+          showToast(`Added +${state.scanQty} ${prod.name} (${sz}) to stock`, 'fa-circle-check text-emerald-400');
+        }
+      } else {
+        if (prod.stock[sz] < state.scanQty) {
+          showToast(`Not enough stock! Only ${prod.stock[sz]} left in Size ${sz}.`, 'fa-triangle-exclamation text-red-400');
+          return;
+        }
+        prod.stock[sz] -= state.scanQty;
+        prod.soldCount += state.scanQty;
+        state.todaySales += prod.price * state.scanQty;
+        showToast(`Walk-in sale recorded: -${state.scanQty} (${sz}) • +₱${(prod.price * state.scanQty).toLocaleString()}`, 'fa-cash-register text-nuGold');
+      }
+
+      renderStaffApp();
+    }
+
+    function registerNewCatalogItem() {
+      const sku = document.getElementById('reg-sku').value.trim() || 'NU-MER-006';
+      const name = document.getElementById('reg-name').value.trim();
+      const cat = document.getElementById('reg-cat').value;
+      const price = parseInt(document.getElementById('reg-price').value, 10) || 950;
+      const qty = parseInt(document.getElementById('reg-qty').value, 10) || 10;
+
+      if (!name) return;
+
+      state.products.push({
+        id: sku,
+        name: name,
+        category: cat,
+        price: price,
+        soldCount: 0,
+        icon: 'fa-shirt',
+        iconBg: 'bg-blue-50 text-nuBlue',
+        isOneSize: false,
+        stock: { XS: 4, S: qty, M: qty, L: qty, XL: qty, '2XL': 4, '3XL': 2 },
+        restockRequests: { XS: 0, S: 0, M: 0, L: 0, XL: 0, '2XL': 0, '3XL': 0 }
+      });
+
+      state.scannerMode = 'add';
+      showToast(`Registered ${name} (${sku}) to live catalog!`, 'fa-circle-check text-nuGold');
+      setStaffTab('stock');
+    }
+
+    // 3. Staff Stock Tab (Size-by-Size Monitor)
+    function renderStaffStock(container) {
+      const filtered = state.products.filter(p => {
+        if (state.stockFilter === 'Low Stock Only') {
+          return !p.isOneSize && SIZES.some(sz => p.stock[sz] <= 3);
+        }
+        return true;
+      });
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div class="flex gap-1.5">
+            ${['All Items', 'Low Stock Only'].map(f => `
+              <button
+                onclick="state.stockFilter = '${f}'; renderStaffApp();"
+                class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${
+                  state.stockFilter === f
+                    ? 'bg-nuBlue text-white border-nuBlue shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200'
+                }"
+              >
+                ${f}
+              </button>
+            `).join('')}
+          </div>
+          <span class="font-mono text-[10px] font-bold text-slate-500">${getTotalStockUnits()} total pcs</span>
+        </div>
+
+        <div class="space-y-2.5 pb-2">
+          ${filtered.map(prod => {
+            const totalReqs = prod.isOneSize ? 0 : SIZES.reduce((s, sz) => s + (prod.restockRequests[sz] || 0), 0);
+            return `
+              <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2 shadow-sm">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="font-mono text-[9px] text-slate-400">${prod.id}</span>
+                    <h3 class="text-xs font-extrabold text-slate-900">${prod.name}</h3>
+                  </div>
+                  ${
+                    totalReqs > 0
+                      ? `<span class="shrink-0 font-mono text-[9px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-200">
+                           ${totalReqs} Student Reqs
+                         </span>`
+                      : ''
+                  }
+                </div>
+
+                ${
+                  prod.isOneSize
+                    ? `<div class="text-[11px] font-mono text-slate-600">Standard Stock: <b>${prod.stock['M']} units</b></div>`
+                    : `<div class="grid grid-cols-7 gap-1 pt-1">
+                         ${SIZES.map(sz => {
+                           const cnt = prod.stock[sz];
+                           const req = prod.restockRequests[sz] || 0;
+                           const cls = cnt === 0
+                             ? 'bg-red-50 border-red-300 text-red-700'
+                             : cnt <= 3
+                             ? 'bg-amber-50 border-amber-300 text-amber-800'
+                             : 'bg-slate-50 border-slate-200 text-slate-700';
+                           return `
+                             <div class="border rounded-lg p-1 text-center ${cls}">
+                               <div class="font-mono text-[9px] font-bold">${sz}</div>
+                               <div class="font-mono text-[11px] font-extrabold">${cnt}</div>
+                               ${req > 0 ? `<div class="font-mono text-[8px] text-amber-700 font-bold">+${req}r</div>` : ''}
+                             </div>
+                           `;
+                         }).join('')}
+                       </div>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // 4. Staff Orders Tab (Student ID Search + Schedule Board + Pickup/Delivery + Scan Claim QR)
+    function renderStaffOrders(container) {
+      const filteredOrders = state.orders.filter(ord => {
+        const matchId = ord.studentId.includes(state.orderIdSearch.trim()) || ord.orderId.toLowerCase().includes(state.orderIdSearch.trim().toLowerCase());
+        const matchFulfill = state.orderFulfillmentFilter === 'All' || ord.fulfillment === state.orderFulfillmentFilter;
+        return matchId && matchFulfill;
+      });
+
+      container.innerHTML = `
+        <!-- Search by Student ID Bar -->
+        <div class="relative">
+          <i class="fa-solid fa-id-card absolute left-3.5 top-1/2 -translate-y-1/2 text-nuBlue text-xs"></i>
+          <input
+            type="text"
+            value="${state.orderIdSearch}"
+            oninput="state.orderIdSearch = this.value; renderStaffApp();"
+            placeholder="Search by Student ID (e.g., 2024-104829)..."
+            class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl font-mono text-xs focus:outline-none focus:border-nuBlue shadow-sm"
+          />
+        </div>
+
+        <!-- Filter Pills + Post Schedule Button -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex gap-1">
+            ${['All', 'Pickup', 'Delivery'].map(f => `
+              <button
+                onclick="state.orderFulfillmentFilter = '${f}'; renderStaffApp();"
+                class="px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition ${
+                  state.orderFulfillmentFilter === f
+                    ? 'bg-nuBlue text-white border-nuBlue'
+                    : 'bg-white text-slate-600 border-slate-200'
+                }"
+              >
+                ${f}
+              </button>
+            `).join('')}
+          </div>
+
+          <button onclick="openPostScheduleModal()" class="px-2.5 py-1.5 rounded-xl bg-nuGold hover:bg-nuGoldDark text-nuBlue font-extrabold text-[10px] flex items-center gap-1 shadow-sm transition">
+            <i class="fa-solid fa-calendar-plus"></i>
+            <span>+ Post Schedule</span>
+          </button>
+        </div>
+
+        <!-- Orders List -->
+        <div class="space-y-2.5 pb-2">
+          ${
+            filteredOrders.length === 0
+              ? `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
+                   No orders matching Student ID "${state.orderIdSearch}".
+                 </div>`
+              : filteredOrders.map(ord => `
+                  <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono text-xs font-extrabold text-nuBlue">${ord.orderId}</span>
+                        <span class="font-mono text-[10px] bg-blue-50 text-nuBlue border border-blue-200 px-1.5 py-0.5 rounded font-bold">
+                          ID: ${ord.studentId}
+                        </span>
+                      </div>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        ord.status === 'Released'
+                          ? 'bg-slate-100 text-slate-600'
+                          : 'bg-amber-100 text-amber-800'
+                      }">
+                        ${ord.status}
+                      </span>
+                    </div>
+
+                    <div>
+                      <div class="flex items-center justify-between">
+                        <p class="text-xs font-extrabold text-slate-900">${ord.studentName}</p>
+                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                          Paid (${ord.paymentMethod})
+                        </span>
+                      </div>
+                      <p class="text-[11px] text-slate-700 mt-0.5">
+                        ${ord.productName} • Size <b class="font-mono">${ord.size}</b> (₱${ord.total})
+                      </p>
+                      <p class="text-[10px] text-slate-500 mt-1">
+                        <i class="fa-solid ${ord.fulfillment === 'Pickup' ? 'fa-store' : 'fa-truck'} mr-1 text-nuBlue"></i>
+                        <b>${ord.fulfillment}:</b> ${ord.address}
+                      </p>
+                    </div>
+
+                    ${
+                      ord.status !== 'Released'
+                        ? `<button onclick="openScanClaimQrModal('${ord.orderId}')" class="w-full py-2.5 rounded-xl bg-nuBlue hover:bg-nuDark text-white font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
+                             <i class="fa-solid fa-qrcode text-nuGold"></i>
+                             <span>Scan Claim QR to Verify &amp; Release</span>
+                           </button>`
+                        : `<div class="text-[10px] font-bold text-emerald-700">
+                             <i class="fa-solid fa-circle-check mr-1"></i>Picked Up / Shipped Out • Logged to Sales
+                           </div>`
+                    }
+                  </div>
+                `).join('')
+          }
+        </div>
+      `;
+    }
+
+    // Staff Scan Claim QR Modal
+    function openScanClaimQrModal(orderId) {
+      const ord = state.orders.find(o => o.orderId === orderId);
+      if (!ord) return;
+
+      openModal(`
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <div>
+              <span class="text-[10px] font-extrabold text-nuBlue uppercase">QR Claim Verification</span>
+              <h3 class="text-sm font-extrabold text-slate-900">Scan Student Claim Pass</h3>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Simulated QR Camera Scanner -->
+          <div class="bg-slate-950 rounded-2xl p-4 text-center text-white relative overflow-hidden">
+            <div class="relative h-24 border-2 border-dashed border-nuGold rounded-xl flex flex-col items-center justify-center bg-slate-900">
+              <div class="scan-line absolute left-4 right-4 h-[2px] bg-emerald-400 shadow-[0_0_8px_#34d399]"></div>
+              <i class="fa-solid fa-qrcode text-3xl text-nuGold"></i>
+              <span class="font-mono text-[11px] font-bold text-emerald-300 mt-1">QR MATCHED: ${ord.orderId}</span>
+            </div>
+          </div>
+
+          <!-- Verified Student & Order Info -->
+          <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Student Name:</span>
+              <b class="text-slate-900">${ord.studentName}</b>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Verified Student ID:</span>
+              <b class="font-mono text-nuBlue">${ord.studentId}</b>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Item &amp; Size:</span>
+              <b>${ord.productName} (${ord.size})</b>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Payment Status:</span>
+              <b class="text-emerald-700">PAID ₱${ord.total} via ${ord.paymentMethod}</b>
+            </div>
+          </div>
+
+          <button onclick="confirmOrderReleased('${ord.orderId}')" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>Confirm ${ord.fulfillment === 'Pickup' ? 'Picked Up' : 'Shipped Out'}</span>
+          </button>
+        </div>
+      `);
+    }
+
+    function confirmOrderReleased(orderId) {
+      const ord = state.orders.find(o => o.orderId === orderId);
+      if (!ord || ord.status === 'Released') return;
+
+      ord.status = 'Released';
+      state.todaySales += ord.total;
+      const prod = state.products.find(p => p.id === ord.productId);
+      if (prod) prod.soldCount += ord.qty;
+
+      closeModal();
+      renderStaffApp();
+      showToast(`Order ${orderId} verified & released (+₱${ord.total})!`, 'fa-circle-check text-emerald-400');
+    }
+
+    // Post Release Schedule Modal
+    function openPostScheduleModal() {
+      openModal(`
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <div>
+              <span class="text-[10px] font-extrabold text-nuBlue uppercase">Release Schedule Board</span>
+              <h3 class="text-sm font-extrabold text-slate-900">Publish New Restock Batch</h3>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Batch / Drop Title</label>
+              <input id="sched-title" type="text" value="Men's Polo XL & PE Shirt M Restock" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Month &amp; Day</label>
+                <input id="sched-date" type="text" value="DEC 22" class="w-full p-2.5 border border-slate-200 rounded-xl font-mono text-xs uppercase" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Badge Label</label>
+                <input id="sched-badge" type="text" value="Priority Restock" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Details</label>
+              <input id="sched-detail" type="text" value="Incoming 50 units across high-demand sizes" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs" />
+            </div>
+          </div>
+
+          <button onclick="publishReleaseSchedule()" class="w-full py-3 rounded-xl bg-nuBlue text-white font-bold text-xs flex items-center justify-center gap-2 shadow">
+            <i class="fa-solid fa-bullhorn text-nuGold"></i>
+            <span>Publish to Student Schedule Tab</span>
+          </button>
+        </div>
+      `);
+    }
+
+    function publishReleaseSchedule() {
+      const title = document.getElementById('sched-title').value.trim();
+      const dateStr = document.getElementById('sched-date').value.trim().toUpperCase();
+      const badge = document.getElementById('sched-badge').value.trim() || 'Scheduled';
+      const detail = document.getElementById('sched-detail').value.trim();
+      if (!title || !dateStr) return;
+
+      const parts = dateStr.split(' ');
+      state.releaseSchedule.unshift({
+        id: 'REL-' + Date.now(),
+        month: parts[0] || 'DEC',
+        day: parts[1] || '22',
+        title: title,
+        detail: detail,
+        badge: badge
+      });
+
+      closeModal();
+      showToast('Published to Student Schedule Tab!', 'fa-calendar-check text-nuGold');
+    }
+
+    // Initialize Prototype on Load
+    window.onload = function () {
+      switchRole('auth');
+    };
+  </script>
+</body>
+</html>
