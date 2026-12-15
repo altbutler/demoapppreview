@@ -268,7 +268,7 @@
             <span class="text-[10px] font-semibold mt-1">Schedule</span>
           </button>
           <button onclick="setStudentTab('orders')" id="stab-orders" class="student-nav-btn relative flex flex-col items-center justify-center w-16 py-1.5 rounded-xl text-slate-400">
-            <span id="student-orders-badge" class="absolute top-0.5 right-3 w-4 h-4 rounded-full bg-nuGold text-nuBlue font-mono font-extrabold text-[9px] flex items-center justify-center">1</span>
+            <span id="student-orders-badge" class="absolute top-0.5 right-3 w-4 h-4 rounded-full bg-nuGold text-nuBlue font-mono font-extrabold text-[9px] flex items-center justify-center">2</span>
             <i class="fa-solid fa-qrcode text-base"></i>
             <span class="text-[10px] font-semibold mt-1">My Orders</span>
           </button>
@@ -351,7 +351,7 @@
   </main>
 
   <footer class="mt-3 text-center text-[11px] text-slate-500 max-w-md">
-    Interactive Full-Color Demo • Test Student e-cash pre-orders, restock request voting, Staff analytics dashboard, barcode scanning, and Student ID QR verification.
+    Interactive Full-Color Demo • Test Student e-cash pre-orders, order cancellation with auto-restock, restock voting, Staff analytics, and QR verification.
   </footer>
 
   <!-- ========================================================= -->
@@ -580,7 +580,7 @@
     }
 
     function updateBadges() {
-      const activeOrders = state.orders.filter(o => o.status !== 'Released').length;
+      const activeOrders = state.orders.filter(o => o.status !== 'Released' && o.status !== 'Cancelled').length;
       const sOrders = document.getElementById('student-orders-badge');
       const aOrders = document.getElementById('staff-queue-badge');
       if (sOrders) sOrders.textContent = activeOrders;
@@ -781,7 +781,7 @@
 
             return `
               <div onclick="openItemDetailModal('${prod.id}', '${prod.isOneSize ? 'M' : 'M'}')" class="bg-white border border-slate-200 hover:border-nuBlue rounded-2xl p-3 flex gap-3 items-start shadow-sm cursor-pointer active:scale-[0.99] transition">
-                <div class="w-13 h-13 w-12 h-12 rounded-xl ${prod.iconBg} flex items-center justify-center text-lg shrink-0 border border-slate-100">
+                <div class="w-12 h-12 rounded-xl ${prod.iconBg} flex items-center justify-center text-lg shrink-0 border border-slate-100">
                   <i class="fa-solid ${prod.icon}"></i>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -1143,7 +1143,7 @@
       `;
     }
 
-    // 3. Student My Orders Tab
+    // 3. Student My Orders Tab (With Cancel Order Option)
     function renderStudentOrders(container) {
       container.innerHTML = `
         <div class="flex items-center justify-between">
@@ -1157,59 +1157,146 @@
         </div>
 
         <div class="space-y-3 pb-2">
-          ${state.orders.map(ord => `
-            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
-              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-mono text-xs font-extrabold text-nuBlue">${ord.orderId}</span>
-                  <span class="font-mono text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-semibold">
-                    ID: ${ord.studentId}
+          ${state.orders.map(ord => {
+            const isActive = ord.status !== 'Released' && ord.status !== 'Cancelled';
+            const badgeCls = ord.status === 'Released'
+              ? 'bg-slate-100 text-slate-600'
+              : ord.status === 'Cancelled'
+              ? 'bg-red-100 text-red-700'
+              : 'bg-emerald-100 text-emerald-800';
+
+            return `
+              <div class="bg-white border ${ord.status === 'Cancelled' ? 'border-red-200 opacity-85' : 'border-slate-200'} rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono text-xs font-extrabold ${ord.status === 'Cancelled' ? 'text-slate-500 line-through' : 'text-nuBlue'}">${ord.orderId}</span>
+                    <span class="font-mono text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-semibold">
+                      ID: ${ord.studentId}
+                    </span>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeCls}">
+                    ${ord.status}
                   </span>
                 </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  ord.status === 'Released'
-                    ? 'bg-slate-100 text-slate-600'
-                    : 'bg-emerald-100 text-emerald-800'
-                }">
-                  ${ord.status}
-                </span>
-              </div>
 
-              <div>
-                <h3 class="text-xs font-extrabold text-slate-900">${ord.productName}</h3>
-                <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-600">
-                  <span>Size: <b class="font-mono text-slate-900">${ord.size}</b></span>
-                  <span>•</span>
-                  <span>${ord.fulfillment}</span>
-                  <span>•</span>
-                  <span class="text-[10px] font-bold bg-blue-50 text-nuBlue px-1.5 py-0.5 rounded">
-                    Paid ₱${ord.total} (${ord.paymentMethod})
-                  </span>
+                <div>
+                  <h3 class="text-xs font-extrabold text-slate-900">${ord.productName}</h3>
+                  <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-600">
+                    <span>Size: <b class="font-mono text-slate-900">${ord.size}</b></span>
+                    <span>•</span>
+                    <span>${ord.fulfillment}</span>
+                    <span>•</span>
+                    <span class="text-[10px] font-bold ${ord.status === 'Cancelled' ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-nuBlue'} px-1.5 py-0.5 rounded">
+                      ${ord.status === 'Cancelled' ? `Refunded ₱${ord.total} (${ord.paymentMethod})` : `Paid ₱${ord.total} (${ord.paymentMethod})`}
+                    </span>
+                  </div>
+                  <p class="text-[10px] text-slate-500 mt-1.5">
+                    <i class="fa-regular fa-clock mr-1"></i>${ord.scheduleSlot}
+                  </p>
                 </div>
-                <p class="text-[10px] text-slate-500 mt-1.5">
-                  <i class="fa-regular fa-clock mr-1"></i>${ord.scheduleSlot}
-                </p>
-              </div>
 
-              ${
-                ord.status !== 'Released'
-                  ? `<div class="pt-1 flex items-center justify-between gap-2">
-                       <span class="font-mono text-[10px] text-amber-800 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
-                         <i class="fa-solid fa-hourglass-half mr-1"></i>${ord.hoursLeft}h left
-                       </span>
-                       <button onclick="openClaimQrPass('${ord.orderId}')" class="px-3 py-2 rounded-xl bg-nuBlue hover:bg-nuDark text-white font-bold text-[11px] flex items-center gap-1.5 shadow-sm transition">
-                         <i class="fa-solid fa-qrcode text-nuGold"></i>
-                         <span>View Claim QR Pass</span>
-                       </button>
-                     </div>`
-                  : `<div class="text-[10px] font-semibold text-emerald-700 pt-1">
-                       <i class="fa-solid fa-circle-check mr-1"></i>Verified &amp; Claimed at Bulldog's Exchange
-                     </div>`
-              }
-            </div>
-          `).join('')}
+                ${
+                  isActive
+                    ? `<div class="pt-1 space-y-2">
+                         <div class="flex items-center justify-between">
+                           <span class="font-mono text-[10px] text-amber-800 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
+                             <i class="fa-solid fa-hourglass-half mr-1"></i>${ord.hoursLeft}h left
+                           </span>
+                         </div>
+                         <div class="flex items-center gap-2">
+                           <button onclick="openCancelOrderModal('${ord.orderId}', 'student')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-[11px] flex items-center justify-center gap-1 transition">
+                             <i class="fa-solid fa-ban"></i>
+                             <span>Cancel</span>
+                           </button>
+                           <button onclick="openClaimQrPass('${ord.orderId}')" class="flex-1 py-2 px-3 rounded-xl bg-nuBlue hover:bg-nuDark text-white font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
+                             <i class="fa-solid fa-qrcode text-nuGold"></i>
+                             <span>View Claim QR Pass</span>
+                           </button>
+                         </div>
+                       </div>`
+                    : ord.status === 'Cancelled'
+                    ? `<div class="text-[10px] font-semibold text-red-600 pt-1">
+                         <i class="fa-solid fa-rotate-left mr-1"></i>Order cancelled • Size ${ord.size} returned to live inventory
+                       </div>`
+                    : `<div class="text-[10px] font-semibold text-emerald-700 pt-1">
+                         <i class="fa-solid fa-circle-check mr-1"></i>Verified &amp; Claimed at Bulldog's Exchange
+                       </div>`
+                }
+              </div>
+            `;
+          }).join('')}
         </div>
       `;
+    }
+
+    // Cancel Order Confirmation Modal (Used by Student & Staff)
+    function openCancelOrderModal(orderId, initiatedBy = 'student') {
+      const ord = state.orders.find(o => o.orderId === orderId);
+      if (!ord) return;
+
+      openModal(`
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <div>
+              <span class="text-[10px] font-extrabold text-red-600 uppercase tracking-wider">Cancel Pre-Order</span>
+              <h3 class="text-sm font-extrabold text-slate-900">Confirm Cancellation (${ord.orderId})</h3>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3 space-y-1.5 text-xs">
+            <p class="font-extrabold text-red-900">${ord.productName} (Size ${ord.size})</p>
+            <p class="text-[11px] text-red-800 leading-relaxed">
+              Cancelling this pre-order will immediately void Claim QR <b>${ord.orderId}</b>, return <b>+${ord.qty} unit</b> of Size <b>${ord.size}</b> back to live stock, and initiate a <b>₱${ord.total}</b> refund to <b>${ord.paymentMethod}</b>.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="closeModal()" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
+              Keep Order
+            </button>
+            <button onclick="confirmCancelOrder('${ord.orderId}', '${initiatedBy}')" class="py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-ban"></i>
+              <span>Yes, Cancel Order</span>
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmCancelOrder(orderId, initiatedBy = 'student') {
+      const ord = state.orders.find(o => o.orderId === orderId);
+      if (!ord || ord.status === 'Released' || ord.status === 'Cancelled') return;
+
+      ord.status = 'Cancelled';
+
+      // Restore reserved unit back to product stock
+      const prod = state.products.find(p => p.id === ord.productId);
+      if (prod) {
+        const sizeKey = prod.isOneSize ? 'M' : ord.size;
+        prod.stock[sizeKey] = (prod.stock[sizeKey] || 0) + ord.qty;
+      }
+
+      // Log notification in student alerts feed
+      state.studentAlerts.unshift({
+        id: 'ALT-' + Date.now(),
+        title: `Order ${ord.orderId} Cancelled & Refund Queued`,
+        body: `Your reservation for ${ord.productName} (${ord.size}) was cancelled${initiatedBy === 'staff' ? ' by Bulldog’s Exchange staff' : ''}. ₱${ord.total} refund to ${ord.paymentMethod} initiated.`,
+        time: 'Just now',
+        type: 'order',
+        unread: true
+      });
+
+      closeModal();
+      if (state.currentRole === 'student') {
+        renderStudentApp();
+      } else if (state.currentRole === 'staff') {
+        renderStaffApp();
+      }
+      updateBadges();
+      showToast(`Order ${ord.orderId} cancelled & +${ord.qty} (${ord.size}) restocked!`, 'fa-rotate-left text-nuGold');
     }
 
     function openClaimQrPass(orderId) {
@@ -1325,11 +1412,11 @@
       updateBadges();
     }
 
-    // 1. Staff Dashboard Tab (Matching the exact requested KPI + 2-chart layout)
+    // 1. Staff Dashboard Tab
     function renderStaffDashboard(container) {
       const totalStock = getTotalStockUnits();
       const lowSizes = getLowStockSizesCount();
-      const pendingOrders = state.orders.filter(o => o.status !== 'Released').length;
+      const pendingOrders = state.orders.filter(o => o.status !== 'Released' && o.status !== 'Cancelled').length;
 
       // Top-Selling Uniforms & Merch sorted descending
       const topSellers = [...state.products].sort((a, b) => b.soldCount - a.soldCount).slice(0, 4);
@@ -1778,7 +1865,7 @@
       `;
     }
 
-    // 4. Staff Orders Tab (Student ID Search + Schedule Board + Pickup/Delivery + Scan Claim QR)
+    // 4. Staff Orders Tab (Student ID Search + Schedule Board + Pickup/Delivery + Scan Claim QR + Cancel Order)
     function renderStaffOrders(container) {
       const filteredOrders = state.orders.filter(ord => {
         const matchId = ord.studentId.includes(state.orderIdSearch.trim()) || ord.orderId.toLowerCase().includes(state.orderIdSearch.trim().toLowerCase());
@@ -1829,52 +1916,67 @@
               ? `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
                    No orders matching Student ID "${state.orderIdSearch}".
                  </div>`
-              : filteredOrders.map(ord => `
-                  <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <div class="flex items-center gap-1.5">
-                        <span class="font-mono text-xs font-extrabold text-nuBlue">${ord.orderId}</span>
-                        <span class="font-mono text-[10px] bg-blue-50 text-nuBlue border border-blue-200 px-1.5 py-0.5 rounded font-bold">
-                          ID: ${ord.studentId}
+              : filteredOrders.map(ord => {
+                  const isActive = ord.status !== 'Released' && ord.status !== 'Cancelled';
+                  const badgeCls = ord.status === 'Released'
+                    ? 'bg-slate-100 text-slate-600'
+                    : ord.status === 'Cancelled'
+                    ? 'bg-red-100 text-red-700'
+                    : 'bg-amber-100 text-amber-800';
+
+                  return `
+                    <div class="bg-white border ${ord.status === 'Cancelled' ? 'border-red-200 opacity-85' : 'border-slate-200'} rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+                      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <div class="flex items-center gap-1.5">
+                          <span class="font-mono text-xs font-extrabold ${ord.status === 'Cancelled' ? 'text-slate-500 line-through' : 'text-nuBlue'}">${ord.orderId}</span>
+                          <span class="font-mono text-[10px] bg-blue-50 text-nuBlue border border-blue-200 px-1.5 py-0.5 rounded font-bold">
+                            ID: ${ord.studentId}
+                          </span>
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeCls}">
+                          ${ord.status}
                         </span>
                       </div>
-                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        ord.status === 'Released'
-                          ? 'bg-slate-100 text-slate-600'
-                          : 'bg-amber-100 text-amber-800'
-                      }">
-                        ${ord.status}
-                      </span>
-                    </div>
 
-                    <div>
-                      <div class="flex items-center justify-between">
-                        <p class="text-xs font-extrabold text-slate-900">${ord.studentName}</p>
-                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                          Paid (${ord.paymentMethod})
-                        </span>
+                      <div>
+                        <div class="flex items-center justify-between">
+                          <p class="text-xs font-extrabold text-slate-900">${ord.studentName}</p>
+                          <span class="text-[10px] font-bold ${ord.status === 'Cancelled' ? 'text-red-700 bg-red-50' : 'text-emerald-700 bg-emerald-50'} px-1.5 py-0.5 rounded">
+                            ${ord.status === 'Cancelled' ? `Refunded (${ord.paymentMethod})` : `Paid (${ord.paymentMethod})`}
+                          </span>
+                        </div>
+                        <p class="text-[11px] text-slate-700 mt-0.5">
+                          ${ord.productName} • Size <b class="font-mono">${ord.size}</b> (₱${ord.total})
+                        </p>
+                        <p class="text-[10px] text-slate-500 mt-1">
+                          <i class="fa-solid ${ord.fulfillment === 'Pickup' ? 'fa-store' : 'fa-truck'} mr-1 text-nuBlue"></i>
+                          <b>${ord.fulfillment}:</b> ${ord.address}
+                        </p>
                       </div>
-                      <p class="text-[11px] text-slate-700 mt-0.5">
-                        ${ord.productName} • Size <b class="font-mono">${ord.size}</b> (₱${ord.total})
-                      </p>
-                      <p class="text-[10px] text-slate-500 mt-1">
-                        <i class="fa-solid ${ord.fulfillment === 'Pickup' ? 'fa-store' : 'fa-truck'} mr-1 text-nuBlue"></i>
-                        <b>${ord.fulfillment}:</b> ${ord.address}
-                      </p>
-                    </div>
 
-                    ${
-                      ord.status !== 'Released'
-                        ? `<button onclick="openScanClaimQrModal('${ord.orderId}')" class="w-full py-2.5 rounded-xl bg-nuBlue hover:bg-nuDark text-white font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
-                             <i class="fa-solid fa-qrcode text-nuGold"></i>
-                             <span>Scan Claim QR to Verify &amp; Release</span>
-                           </button>`
-                        : `<div class="text-[10px] font-bold text-emerald-700">
-                             <i class="fa-solid fa-circle-check mr-1"></i>Picked Up / Shipped Out • Logged to Sales
-                           </div>`
-                    }
-                  </div>
-                `).join('')
+                      ${
+                        isActive
+                          ? `<div class="flex items-center gap-2">
+                               <button onclick="openCancelOrderModal('${ord.orderId}', 'staff')" class="px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-[11px] flex items-center justify-center gap-1 transition">
+                                 <i class="fa-solid fa-ban"></i>
+                                 <span>Cancel</span>
+                               </button>
+                               <button onclick="openScanClaimQrModal('${ord.orderId}')" class="flex-1 py-2.5 px-3 rounded-xl bg-nuBlue hover:bg-nuDark text-white font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
+                                 <i class="fa-solid fa-qrcode text-nuGold"></i>
+                                 <span>Scan Claim QR to Release</span>
+                               </button>
+                             </div>`
+                          : ord.status === 'Cancelled'
+                          ? `<div class="text-[10px] font-bold text-red-600">
+                               <i class="fa-solid fa-rotate-left mr-1"></i>Cancelled • Stock restored (+${ord.qty} ${ord.size})
+                             </div>`
+                          : `<div class="text-[10px] font-bold text-emerald-700">
+                               <i class="fa-solid fa-circle-check mr-1"></i>Picked Up / Shipped Out • Logged to Sales
+                             </div>`
+                      }
+                    </div>
+                  `;
+                }).join('')
           }
         </div>
       `;
@@ -1936,7 +2038,7 @@
 
     function confirmOrderReleased(orderId) {
       const ord = state.orders.find(o => o.orderId === orderId);
-      if (!ord || ord.status === 'Released') return;
+      if (!ord || ord.status === 'Released' || ord.status === 'Cancelled') return;
 
       ord.status = 'Released';
       state.todaySales += ord.total;
